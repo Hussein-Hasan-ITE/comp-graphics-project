@@ -1,14 +1,13 @@
 #include "zones/zone2/Kitchen.h"
 #include "zones/zone2/Draw.h"
 #include "core/GL.h"
-#include "core/Shapes.h"
 
 namespace zone2 {
 namespace {
 constexpr float kBackWall = -19.85f;
 }
 
-void Kitchen::init() {
+void Kitchen::init(unsigned int wood) {
     const float z1 = -14.1f, z2 = -13.9f;
     divider_ = {
         {{-9.85f, 0.0f, z1}, {-1.2f, 3.5f, z2}},
@@ -29,7 +28,7 @@ void Kitchen::init() {
 
     list_ = glGenLists(1);
     glNewList(list_, GL_COMPILE);
-    drawDivider();
+    drawDivider(wood);
     drawFridge();
     drawCounter();
     drawShelf();
@@ -43,9 +42,13 @@ void Kitchen::colliders(std::vector<AABB>& out) const {
     out.insert(out.end(), solid_.begin(), solid_.end());
 }
 
-void Kitchen::drawDivider() const {
-    glColor3f(0.72f, 0.54f, 0.34f);
-    for (const AABB& part : divider_) drawBox(part);
+void Kitchen::drawDivider(unsigned int wood) const {
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, wood);
+    glColor3f(1.0f, 0.95f, 0.88f);
+    for (const AABB& part : divider_) drawWall(part);
+    glDisable(GL_TEXTURE_2D);
+
     glColor3f(0.90f, 0.78f, 0.55f);
     drawBox({{2.8f, 1.1f, -14.45f}, {8.2f, 1.18f, -13.55f}});
 }
@@ -95,18 +98,14 @@ void Kitchen::drawGrill() const {
     drawBox({{2.6f, 2.3f, kBackWall}, {6.4f, 2.7f, -18.7f}});
     drawCylinder(4.5f, 2.7f, -19.4f, 0.3f, 5.8f);
 
-    glColor3f(0.12f, 0.12f, 0.13f);
-    drawBox({{2.7f, 0.9f, -19.7f}, {6.3f, 0.96f, -18.85f}});
+    glColor3f(0.28f, 0.28f, 0.30f);
+    drawWall({{2.7f, 0.9f, -19.7f}, {6.3f, 0.96f, -18.85f}});
 
-    for (int i = 0; i < 4; ++i) {
-        float x = 3.2f + 0.87f * i;
+    for (float x : {3.1f, 3.7f, 5.3f, 5.9f}) {
         glColor3f(0.45f, 0.24f, 0.12f);
         drawCylinder(x, 0.96f, -19.25f, 0.2f, 0.06f);
         glColor3f(0.85f, 0.20f, 0.15f);
-        glPushMatrix();
-        glTranslatef(x, 0.7f, -18.7f);
-        Shapes::sphere(0.07f, 12, 8);
-        glPopMatrix();
+        drawSphere(x, 0.7f, -18.7f, 0.07f);
     }
 }
 }

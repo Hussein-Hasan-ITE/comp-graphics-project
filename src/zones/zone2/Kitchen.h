@@ -5,12 +5,12 @@
 namespace zone2 {
 class Kitchen {
 public:
-    void init();
+    void init(unsigned int wood);
     void draw() const;
     void colliders(std::vector<AABB>& out) const;
 
 private:
-    void drawDivider() const;
+    void drawDivider(unsigned int wood) const;
     void drawFridge() const;
     void drawCounter() const;
     void drawShelf() const;

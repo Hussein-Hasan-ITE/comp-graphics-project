@@ -52,9 +52,6 @@ void Cashier::drawRegister() const {
     glPopMatrix();
 
     glColor3f(0.85f, 0.70f, 0.25f);
-    glPushMatrix();
-    glTranslatef(1.2f, 1.13f, 0.2f);
-    Shapes::sphere(0.1f, 12, 8);
-    glPopMatrix();
+    drawSphere(1.2f, 1.13f, 0.2f, 0.1f);
 }
 }

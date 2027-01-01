@@ -21,20 +21,31 @@ float archY(float a) { return kWallTop + kRadius * std::sin(a); }
 float archZ(float a) { return kMiddle + kRadius * std::cos(a); }
 }
 
-void Restaurant::init() {
+void Restaurant::init(unsigned int wood) {
     buildWalls();
     buildColliders();
 
     list_ = glGenLists(1);
     glNewList(list_, GL_COMPILE);
+    glDisable(GL_LIGHT0);
     drawFloor();
-    glColor3f(0.55f, 0.36f, 0.20f);
-    for (const AABB& wall : walls_) drawBox(wall);
+    glEnable(GL_LIGHT0);
+
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, wood);
+    glColor3f(1.0f, 0.95f, 0.88f);
+    for (const AABB& wall : walls_) drawWall(wall);
     drawRoof();
+    glDisable(GL_TEXTURE_2D);
     glEndList();
 }
 
 void Restaurant::draw() const { glCallList(list_); }
+
+void Restaurant::drawGlass() const {
+    glColor4f(0.60f, 0.85f, 0.95f, 0.25f);
+    for (const AABB& window : windows_) drawBox(window);
+}
 
 void Restaurant::buildWalls() {
     const float f1 = kFront - 0.15f, f2 = kFront + 0.15f;
@@ -80,44 +91,57 @@ void Restaurant::colliders(std::vector<AABB>& out) const {
 }
 
 void Restaurant::drawFloor() const {
-    const float y = 0.02f;
+    const float y = 0.02f, cell = 0.5f;
     glNormal3f(0.0f, 1.0f, 0.0f);
     glBegin(GL_QUADS);
-    for (int x = -10; x < 10; ++x)
-        for (int z = -20; z < -6; ++z) {
-            if ((x + z) % 2 == 0) glColor3f(0.78f, 0.66f, 0.47f);
-            else                  glColor3f(0.62f, 0.47f, 0.31f);
-            glVertex3f(x, y, z + 1);
-            glVertex3f(x + 1, y, z + 1);
-            glVertex3f(x + 1, y, z);
+    for (int i = 0; i < 40; ++i)
+        for (int j = 0; j < 28; ++j) {
+            float x = -kSide + cell * i, z = kBack + cell * j;
+            if ((i / 2 + j / 2) % 2 == 0) glColor3f(0.78f, 0.66f, 0.47f);
+            else                          glColor3f(0.62f, 0.47f, 0.31f);
+            glVertex3f(x, y, z + cell);
+            glVertex3f(x + cell, y, z + cell);
+            glVertex3f(x + cell, y, z);
             glVertex3f(x, y, z);
         }
     glEnd();
 }
 
 void Restaurant::drawRoof() const {
+    const int parts = 26;
+    const float step = 2 * kRoofSide / parts;
+
+    glLightModeli(GL_LIGHT_MODEL_TWO_SIDE, GL_TRUE);
     glBegin(GL_QUADS);
     for (int i = 0; i < kPlanks; ++i) {
         float a = angleAt(i), b = angleAt(i + 1);
-        if (i % 2 == 0) glColor3f(0.58f, 0.38f, 0.21f);
-        else            glColor3f(0.48f, 0.30f, 0.15f);
-        glNormal3f(0.0f, std::sin(a), std::cos(a));
-        glVertex3f(-kRoofSide, archY(a), archZ(a));
-        glVertex3f(kRoofSide, archY(a), archZ(a));
-        glNormal3f(0.0f, std::sin(b), std::cos(b));
-        glVertex3f(kRoofSide, archY(b), archZ(b));
-        glVertex3f(-kRoofSide, archY(b), archZ(b));
+        if (i % 2 == 0) glColor3f(0.95f, 0.72f, 0.50f);
+        else            glColor3f(0.80f, 0.58f, 0.38f);
+        for (int j = 0; j < parts; ++j) {
+            float x1 = -kRoofSide + step * j, x2 = x1 + step;
+            glNormal3f(0.0f, std::sin(a), std::cos(a));
+            glTexCoord2f(0.0f, x1 / 2); glVertex3f(x1, archY(a), archZ(a));
+            glTexCoord2f(0.0f, x2 / 2); glVertex3f(x2, archY(a), archZ(a));
+            glNormal3f(0.0f, std::sin(b), std::cos(b));
+            glTexCoord2f(0.5f, x2 / 2); glVertex3f(x2, archY(b), archZ(b));
+            glTexCoord2f(0.5f, x1 / 2); glVertex3f(x1, archY(b), archZ(b));
+        }
     }
     glEnd();
 
-    glColor3f(0.64f, 0.45f, 0.26f);
+    glColor3f(1.0f, 0.95f, 0.88f);
+    glNormal3f(-1.0f, 0.0f, 0.0f);
     for (float x : {-kSide, kSide}) {
-        glNormal3f(x, 0.0f, 0.0f);
         glBegin(GL_TRIANGLE_FAN);
+        glTexCoord2f(kMiddle / 2, kWallTop / 2);
         glVertex3f(x, kWallTop, kMiddle);
-        for (int i = 0; i <= kPlanks; ++i)
-            glVertex3f(x, archY(angleAt(i)), archZ(angleAt(i)));
+        for (int i = 0; i <= kPlanks; ++i) {
+            float y = archY(angleAt(i)), z = archZ(angleAt(i));
+            glTexCoord2f(z / 2, y / 2);
+            glVertex3f(x, y, z);
+        }
         glEnd();
     }
+    glLightModeli(GL_LIGHT_MODEL_TWO_SIDE, GL_FALSE);
 }
 }

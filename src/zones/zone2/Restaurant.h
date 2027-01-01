@@ -5,8 +5,9 @@
 namespace zone2 {
 class Restaurant {
 public:
-    void init();
+    void init(unsigned int wood);
     void draw() const;
+    void drawGlass() const;
     void colliders(std::vector<AABB>& out) const;
 
 private:
